@@ -1,0 +1,216 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidGradeType(val) {
+      return val in [
+        'CLASS_4',
+        'CLASS_5',
+        'CLASS_6',
+        'CLASS_7',
+        'CLASS_8',
+        'CLASS_9',
+        'CLASS_4_TO_9'
+      ];
+    }
+
+    function isValidTargetGrades(gradeType, grades, isCombined) {
+      return grades is list
+        && grades.size() >= 1
+        && grades.size() <= 6
+        && grades.hasOnly(['4', '5', '6', '7', '8', '9'])
+        && (
+          (gradeType == 'CLASS_4_TO_9' && isCombined == true && grades.size() == 6) ||
+          (gradeType == 'CLASS_4' && isCombined == false && grades.size() == 1 && grades[0] == '4') ||
+          (gradeType == 'CLASS_5' && isCombined == false && grades.size() == 1 && grades[0] == '5') ||
+          (gradeType == 'CLASS_6' && isCombined == false && grades.size() == 1 && grades[0] == '6') ||
+          (gradeType == 'CLASS_7' && isCombined == false && grades.size() == 1 && grades[0] == '7') ||
+          (gradeType == 'CLASS_8' && isCombined == false && grades.size() == 1 && grades[0] == '8') ||
+          (gradeType == 'CLASS_9' && isCombined == false && grades.size() == 1 && grades[0] == '9')
+        );
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidLesson(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'subject',
+          'mainTopic',
+          'grade_type',
+          'target_grades',
+          'isCombined',
+          'difficultyLevel',
+          'mascotHost',
+          'mascotIntro',
+          'subtopics',
+          'learningObjectives',
+          'examples',
+          'levels',
+          'scenes',
+          'questions',
+          'includedQuestionLevels',
+          'assignment',
+          'hasVideo',
+          'videoStatus',
+          'videoDurationSeconds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'subject',
+          'mainTopic',
+          'grade_type',
+          'target_grades',
+          'isCombined',
+          'difficultyLevel',
+          'mascotHost',
+          'mascotIntro',
+          'subtopics',
+          'learningObjectives',
+          'examples',
+          'levels',
+          'scenes',
+          'questions',
+          'includedQuestionLevels',
+          'assignment',
+          'hasVideo',
+          'videoStatus',
+          'videoDurationSeconds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 2, 160)
+        && isValidString(data.subject, 2, 80)
+        && isValidString(data.mainTopic, 2, 160)
+        && isValidGradeType(data.grade_type)
+        && data.isCombined is bool
+        && isValidTargetGrades(data.grade_type, data.target_grades, data.isCombined)
+        && data.difficultyLevel in ['Foundational', 'Standard', 'Enriched', 'Progressive (4–9)']
+        && data.mascotHost in ['Chiku', 'Anaya', 'Ajji', 'Ensemble']
+        && isValidString(data.mascotIntro, 10, 800)
+        && isValidStringList(data.subtopics, 12)
+        && isValidStringList(data.learningObjectives, 12)
+        && isValidStringList(data.examples, 12)
+        && data.levels is list && data.levels.size() >= 1 && data.levels.size() <= 4
+        && data.scenes is list && data.scenes.size() >= 1 && data.scenes.size() <= 16
+        && data.questions is map
+        && data.questions.keys().hasOnly(['easy', 'intermediate', 'advanced', 'challenge'])
+        && data.questions.easy is list && data.questions.easy.size() <= 10
+        && data.questions.intermediate is list && data.questions.intermediate.size() <= 10
+        && data.questions.advanced is list && data.questions.advanced.size() <= 10
+        && data.questions.challenge is list && data.questions.challenge.size() <= 6
+        && data.includedQuestionLevels is list
+        && data.includedQuestionLevels.size() <= 4
+        && data.includedQuestionLevels.hasOnly(['easy', 'intermediate', 'advanced', 'challenge'])
+        && data.assignment is map
+        && data.assignment.keys().hasAll(['summary', 'tasks'])
+        && data.assignment.keys().hasOnly(['summary', 'tasks'])
+        && isValidString(data.assignment.summary, 2, 600)
+        && data.assignment.tasks is list && data.assignment.tasks.size() <= 8
+        && data.hasVideo is bool
+        && data.videoStatus in ['draft', 'ready']
+        && data.videoDurationSeconds is int
+        && data.videoDurationSeconds >= 30
+        && data.videoDurationSeconds <= 1800
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /lessons/{lessonId} {
+      allow get: if isSignedIn()
+        && isValidId(lessonId)
+        && isOwner(existing().ownerId);
+
+      allow list: if isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(lessonId)
+        && isValidLesson(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(lessonId)
+        && isValidLesson(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'includedQuestionLevels',
+            'hasVideo',
+            'videoStatus',
+            'videoDurationSeconds',
+            'mascotHost',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'subtopics',
+            'learningObjectives',
+            'examples',
+            'mascotIntro',
+            'mascotHost',
+            'scenes',
+            'levels',
+            'questions',
+            'assignment',
+            'includedQuestionLevels',
+            'hasVideo',
+            'videoStatus',
+            'videoDurationSeconds',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified()
+        && isValidId(lessonId)
+        && isOwner(existing().ownerId);
+    }
+  }
+}

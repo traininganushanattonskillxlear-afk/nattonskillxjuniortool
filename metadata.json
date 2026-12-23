@@ -1,0 +1,6 @@
+{
+  "name": "NATTON SkillX Junior — Multi-Grade Lesson Studio",
+  "description": "Class-aware lesson planner and animated mascot video studio supporting Class 4 through Class 9 and combined multi-level Class 4–9 lessons.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

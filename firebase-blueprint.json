@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "Lesson": {
+      "title": "Lesson",
+      "description": "A class-aware educational lesson and animated mascot video storyboard for Class 4 through Class 9 or combined Class 4–9 multi-level teaching.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the teacher who created the lesson."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Human-readable lesson title."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Academic subject name (e.g., Science, Mathematics, English)."
+        },
+        "mainTopic": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Core topic covered in the lesson."
+        },
+        "grade_type": {
+          "type": "string",
+          "enum": [
+            "CLASS_4",
+            "CLASS_5",
+            "CLASS_6",
+            "CLASS_7",
+            "CLASS_8",
+            "CLASS_9",
+            "CLASS_4_TO_9"
+          ],
+          "description": "Primary grade mode identifier stored in the database."
+        },
+        "target_grades": {
+          "type": "array",
+          "description": "Explicit array of target grade strings, e.g. ['4'] or ['4','5','6','7','8','9']."
+        },
+        "isCombined": {
+          "type": "boolean",
+          "description": "True when grade_type is CLASS_4_TO_9."
+        },
+        "difficultyLevel": {
+          "type": "string",
+          "enum": [
+            "Foundational",
+            "Standard",
+            "Enriched",
+            "Progressive (4–9)"
+          ],
+          "description": "Selected difficulty calibration for content generation."
+        },
+        "mascotHost": {
+          "type": "string",
+          "enum": ["Chiku", "Anaya", "Ajji", "Ensemble"],
+          "description": "Primary mascot character hosting the animated lesson video."
+        },
+        "mascotIntro": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800,
+          "description": "Opening announcement spoken by the mascot."
+        },
+        "subtopics": {
+          "type": "array",
+          "description": "Ordered subtopics covered by the lesson (max 12)."
+        },
+        "learningObjectives": {
+          "type": "array",
+          "description": "Measurable learning objectives (max 12)."
+        },
+        "examples": {
+          "type": "array",
+          "description": "Everyday, practical, or real-world examples (max 12)."
+        },
+        "levels": {
+          "type": "array",
+          "description": "Progressive teaching levels (1 for single class, 3 for Class 4–9 combined)."
+        },
+        "scenes": {
+          "type": "array",
+          "description": "Ordered animated video scenes (5 parts for Class 4–9 combined)."
+        },
+        "questions": {
+          "type": "object",
+          "description": "Differentiated question banks keyed by easy, intermediate, advanced, and challenge."
+        },
+        "includedQuestionLevels": {
+          "type": "array",
+          "description": "Teacher-selected question difficulty tiers included in the final video."
+        },
+        "assignment": {
+          "type": "object",
+          "description": "Grade-calibrated take-home or classroom assignment."
+        },
+        "hasVideo": {
+          "type": "boolean",
+          "description": "Whether the lesson has an assembled interactive video storyboard."
+        },
+        "videoStatus": {
+          "type": "string",
+          "enum": ["draft", "ready"],
+          "description": "Current video readiness status."
+        },
+        "videoDurationSeconds": {
+          "type": "integer",
+          "description": "Estimated total playback duration in seconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lesson was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lesson was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subject",
+        "mainTopic",
+        "grade_type",
+        "target_grades",
+        "isCombined",
+        "difficultyLevel",
+        "mascotHost",
+        "mascotIntro",
+        "subtopics",
+        "learningObjectives",
+        "examples",
+        "levels",
+        "scenes",
+        "questions",
+        "includedQuestionLevels",
+        "assignment",
+        "hasVideo",
+        "videoStatus",
+        "videoDurationSeconds",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "Per-teacher collection of class-aware lessons and video storyboards with grade_type and target_grades fields."
+    }
+  }
+}
